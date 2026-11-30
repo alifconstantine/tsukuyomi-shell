@@ -2,6 +2,8 @@
 
 Desktop profile, Hyprland Lua configuration patches, **Dynamic Notch**, **Compatibility UI** (`WinInstaller` / `DroidInstaller` / `CompatPage`), and branding/performance patches for **Tsukuyomi OS** (pinned to upstream Ryoku revision `08ff328`).
 
+![Tsukuyomi OS Desktop Preview](docs/screenshots/desktop-preview.jpg)
+
 - **OS ISO Builder, Boot Stack & Releases:** [alifconstantine/tsukuyomi](https://github.com/alifconstantine/tsukuyomi)
 - **Visual & Interaction Specification:** [DESIGN.md](DESIGN.md)
 
