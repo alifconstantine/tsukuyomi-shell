@@ -418,7 +418,7 @@ Singleton {
 
     function connectGdrive() {
         fs.setMessage("Opening browser for Google Drive OAuth...", false);
-        Quickshell.execDetached(["sh", "-c", "rclone config create gdrive drive && touch /tmp/tsukuyomi-gdrive-updated"]);
+        Quickshell.execDetached(["rclone", "config", "create", "gdrive", "drive"]);
         gdrivePoll.attempts = 0;
         gdrivePoll.restart();
     }

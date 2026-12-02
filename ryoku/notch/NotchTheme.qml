@@ -1,4 +1,5 @@
 import QtQuick
+import Ryoku.Ui.Singletons
 
 // Resolves Dynamic Notch surface, card, ink, border, and accent colors.
 // Defaults to the active shell theme ("system") and supports custom hex
