@@ -1,0 +1,270 @@
+--- a/shell/services/Perf.qml
++++ b/shell/services/Perf.qml
+@@ -113,7 +113,7 @@
+     // Surface residency has its own 30-second grace. Rebuilding one PanelWindow
+     // per output during a short track gap costs more than keeping them warm.
+     readonly property bool sounding: Media.playing || Audio.streams.length > 0
+-    readonly property bool visualizerHardFrozen: lowPower || saver || gaming
++    readonly property bool visualizerHardFrozen: lowPower || saver || gaming || softwareRenderer
+     readonly property bool unloadVisualizerWhenSilent: adapter.unloadVisualizerWhenSilent
+     property bool audioIdle: true
+     property bool visualizerResident: true
+@@ -179,7 +179,7 @@
+     // fullRate answers "may the drift run at the full frame rate it was drawn for".
+     // The silent drift runs at full rate; loud playback (paceBusy) is always full
+     // rate on every profile, and a fully dark frame always backs off.
+-    readonly property bool ambientMotion: (tier === tierPerformance || adapter.ambientBarMotion) && !(lowPower || gaming || saver)
++    readonly property bool ambientMotion: (tier === tierPerformance || adapter.ambientBarMotion) && !(lowPower || gaming || saver || softwareRenderer)
+     readonly property bool fullRate: ambientMotion
+ 
+     // Graceful cost knobs. Multiply a base poll interval by pollFactor: a second of
+@@ -187,8 +187,8 @@
+     // Game Mode goes further: nobody is reading a stat readout mid-match, and each
+     // poll is a process spawn competing with the game for the same cores.
+     // msaa is the sample count for vector layers: crisp by default, halved under Saver.
+-    readonly property int pollFactor: gaming ? 4 : (onBattery || saver) ? 2 : 1
+-    readonly property int msaa: (lowPower || saver || gaming) ? 2 : 8
++    readonly property int pollFactor: gaming ? 4 : softwareRenderer ? 3 : (onBattery || saver) ? 2 : 1
++    readonly property int msaa: softwareRenderer ? 0 : (lowPower || saver || gaming) ? 2 : 8
+ 
+     FileView {
+         id: file
+--- a/shell/modules/bar/barstyles/qsbar/VariantRoot.qml
++++ b/shell/modules/bar/barstyles/qsbar/VariantRoot.qml
+@@ -240,30 +240,30 @@
+ 
+     TooltipOverlay { root: theme }
+     Notch.NotchPanel { root: theme }
+-    PowerProfilePanel { root: theme }
++    LazyLoader { active: theme.powerProfileVisible; PowerProfilePanel { root: theme } }
+     LazyLoader { active: theme.memVisible; MemoryPanel { root: theme } }
+     LazyLoader { active: theme.cpuVisible; CpuPanel { root: theme } }
+     LazyLoader { active: theme.gpuVisible; GpuPanel { root: theme } }
+     LazyLoader { active: theme.thermalVisible; ThermalsPanel { root: theme } }
+     LazyLoader { active: theme.storageVisible; StoragePanel { root: theme } }
+-    AiUsagePanel { root: theme }
+-    VolumePanel { root: theme }
+-    TrayPanel { root: theme }
+-    NotificationPanel { root: theme }
+-    NetworkPanel { root: theme }
+-    BluetoothPanel { root: theme }
+-    BatteryPanel { root: theme }
+-    PluginPanel { root: theme }
+-    BrightnessPanel { root: theme }
+-    MprisPanel { root: theme }
+-    WorkspacePanel { root: theme }
++    LazyLoader { active: theme.aiUsageVisible; AiUsagePanel { root: theme } }
++    LazyLoader { active: theme.volVisible; VolumePanel { root: theme } }
++    LazyLoader { active: theme.trayVisible; TrayPanel { root: theme } }
++    LazyLoader { active: theme.notifVisible; NotificationPanel { root: theme } }
++    LazyLoader { active: theme.networkVisible; NetworkPanel { root: theme } }
++    LazyLoader { active: theme.bluetoothVisible; BluetoothPanel { root: theme } }
++    LazyLoader { active: theme.batteryVisible; BatteryPanel { root: theme } }
++    LazyLoader { active: theme.pluginPanelVisible; PluginPanel { root: theme } }
++    LazyLoader { active: theme.brightnessVisible; BrightnessPanel { root: theme } }
++    LazyLoader { active: theme.mprisVisible; MprisPanel { root: theme } }
++    LazyLoader { active: theme.workspaceVisible; WorkspacePanel { root: theme } }
+     ControlCenter { id: controlCenter; root: theme }
+-    TrayMenu { root: theme }
++    LazyLoader { active: theme.trayMenuVisible; TrayMenu { root: theme } }
+ 
+-    // Picker variants: only the selected pickerStyle is instantiated.
+-    LazyLoader { active: theme.pickerStyle === "tanzaku" || theme.pickerStyle === "";  ImageCarouselPanel       { root: theme } }
+-    LazyLoader { active: theme.pickerStyle === "hearthstone";                           ImageCarouselHearthstone { root: theme } }
+-    LazyLoader { active: theme.pickerStyle === "carousel";                              ImageCarouselCarousel    { root: theme } }
++    // Picker variants: only instantiate when imagePickerVisible is active.
++    LazyLoader { active: theme.imagePickerVisible && (theme.pickerStyle === "tanzaku" || theme.pickerStyle === "");  ImageCarouselPanel       { root: theme } }
++    LazyLoader { active: theme.imagePickerVisible && theme.pickerStyle === "hearthstone";                            ImageCarouselHearthstone { root: theme } }
++    LazyLoader { active: theme.imagePickerVisible && theme.pickerStyle === "carousel";                               ImageCarouselCarousel    { root: theme } }
+     LazyLoader { active: theme.mediaBrowserVisible && (theme.pickerStyle === "tanzaku" || theme.pickerStyle === "");  MediaBrowserPanel        { root: theme } }
+     LazyLoader { active: theme.mediaBrowserVisible && theme.pickerStyle === "hearthstone";                             MediaBrowserHearthstone  { root: theme } }
+     LazyLoader { active: theme.mediaBrowserVisible && theme.pickerStyle === "carousel";                                MediaBrowserCarousel     { root: theme } }
+--- a/shell/modules/bar/barstyles/qsbar/Theme.qml
++++ b/shell/modules/bar/barstyles/qsbar/Theme.qml
+@@ -1824,7 +1824,7 @@
+     }
+ 
+     Timer {
+-        interval: ((theme.modCpu || theme.cpuVisible || theme.modMemory || theme.memVisible || theme.notchSystemActive) ? 2000 : 10000) * Perf.pollFactor
++        interval: ((theme.cpuVisible || theme.memVisible || theme.notchSystemActive) ? 2000 : (theme.modCpu || theme.modMemory) ? 4000 : 10000) * Perf.pollFactor
+         running: true
+         repeat: true
+         triggeredOnStart: true
+@@ -1833,7 +1833,8 @@
+                 systemCpuFile.reload()
+                 systemLoadFile.reload()
+             }
+-            systemMemProc.running = true
++            if (!systemMemProc.running)
++                systemMemProc.running = true
+         }
+     }
+ 
+--- a/shell/modules/desktop/Desktop.qml
++++ b/shell/modules/desktop/Desktop.qml
+@@ -152,8 +152,12 @@
+         && !root.gokkoActive && !root.stageComposing && !root.stageEditing
+         && !Performance.blurDisabled && !root.deckFrostHasMotion
+     property bool deckFrostLayered: false
+-    onDeckFrostBlurChanged: if (root.deckFrostGlassPossible && root.deckFrostBlur > 0.01)
+-        root.deckFrostLayered = true
++    onDeckFrostBlurChanged: {
++        if (root.deckFrostGlassPossible && root.deckFrostBlur > 0.01)
++            root.deckFrostLayered = true;
++        else if (root.deckFrostBlur <= 0.01)
++            root.deckFrostLayered = false;
++    }
+     onDeckFrostGlassPossibleChanged: if (!root.deckFrostGlassPossible) root.deckFrostLayered = false
+     Component.onCompleted: root.deckFrostLayered = root.deckFrostBlur > 0.01
+     readonly property real deckFrostFloor: Math.max(0, Math.min(0.6,
+--- a/shell/modules/desktop/clock/ClockBanner.qml
++++ b/shell/modules/desktop/clock/ClockBanner.qml
+@@ -31,9 +31,9 @@
+     width: implicitWidth
+     height: implicitHeight
+ 
+-    layer.enabled: true
++    layer.enabled: !Performance.shadowsDisabled
+     layer.effect: MultiEffect {
+-        shadowEnabled: true
++        shadowEnabled: !Performance.shadowsDisabled
+         shadowColor: face.underL < 50 ? Qt.rgba(0, 0, 0, 0.55) : Qt.rgba(1, 1, 1, 0.6)
+         shadowBlur: 0.7
+         shadowVerticalOffset: 0
+--- a/shell/modules/bar/barstyles/qsbar/modules/PillShadow.qml
++++ b/shell/modules/bar/barstyles/qsbar/modules/PillShadow.qml
+@@ -1,5 +1,6 @@
+ import QtQuick
+ import QtQuick.Effects
++import shell.services
+ 
+ // Optional depth behind a pill, panel, tooltip or menu card, off until the user
+ // enables it. The bar shell's own screen-facing shadow is separate.
+@@ -15,6 +16,6 @@
+     // Falls away from the edge the bar is anchored to.
+     offset: Qt.vector2d(0, theme && theme.barPosition === "bottom" ? -1 : 1)
+     color: theme ? theme.pillShadow : Qt.rgba(0, 0, 0, 0.55)
+-    visible: theme ? theme.barShadowEnabled === true : false
++    visible: !Perf.shadowsDisabled && !Perf.softwareRenderer && (theme ? theme.barShadowEnabled === true : false)
+     z: -1
+ }
+--- a/shell/modules/bar/barstyles/qsbar/modules/WorkspaceWidget.qml
++++ b/shell/modules/bar/barstyles/qsbar/modules/WorkspaceWidget.qml
+@@ -445,22 +445,36 @@
+         property real animatedX: targetLeft
+ 
+         Behavior on animatedX {
++            enabled: !Perf.reduceMotion
+             NumberAnimation {
+                 duration: 190
+                 easing.type: Easing.OutCubic
+             }
+         }
+ 
++        Rectangle {
++            visible: Perf.softwareRenderer
++            x: frameMotion.animatedX
++            y: 5
++            width: 18
++            height: 18
++            radius: 5
++            color: "transparent"
++            border.width: 1
++            border.color: wsWidget.contentColor
++        }
++
+         Shape {
+             id: frameShape
++            visible: !Perf.softwareRenderer
+             x: frameMotion.animatedX
+             y: 5
+             width: 18
+             height: 18
+             antialiasing: true
+             preferredRendererType: Shape.CurveRenderer
+-            layer.enabled: true
+-            layer.samples: Perf.msaa
++            layer.enabled: !Perf.softwareRenderer && Perf.msaa > 0
++            layer.samples: Math.max(1, Perf.msaa)
+             layer.smooth: true
+             layer.mipmap: true
+             layer.textureSize: Qt.size(Math.ceil(width * 4), height * 4)
+--- a/shell/modules/bar/barstyles/qsbar/modules/BrightnessWidget.qml
++++ b/shell/modules/bar/barstyles/qsbar/modules/BrightnessWidget.qml
+@@ -3,6 +3,7 @@
+ import Quickshell.Io
+ import "../RyokuPower.js" as RyokuPower
+ import Ryoku.Ui.Singletons
++import shell.services
+ 
+ Item {
+     id: rootMod
+@@ -137,8 +138,8 @@
+     }
+ 
+     Timer {
+-        interval: 3000; running: rootMod.shown; repeat: true; triggeredOnStart: true
+-        onTriggered: rootMod.refreshBrightness()
++        interval: 5000 * Perf.pollFactor; running: rootMod.shown; repeat: true; triggeredOnStart: true
++        onTriggered: if (!briProc.running) rootMod.refreshBrightness()
+     }
+ 
+     Process { id: brightnessErrNotify }
+--- a/shell/modules/bar/barstyles/qsbar/modules/NetworkWidget.qml
++++ b/shell/modules/bar/barstyles/qsbar/modules/NetworkWidget.qml
+@@ -151,7 +151,7 @@
+                         color: trafficMeter.rxLevel > index / 4
+                             ? rootMod.contentColor
+                             : Qt.rgba(rootMod.contentColor.r, rootMod.contentColor.g, rootMod.contentColor.b, 0.18)
+-                        Behavior on color { ColorAnimation { duration: 160 } }
++                        Behavior on color { enabled: !Perf.reduceMotion; ColorAnimation { duration: 160 } }
+                     }
+                 }
+             }
+@@ -167,7 +167,7 @@
+                         color: trafficMeter.txLevel > (3 - index) / 4
+                             ? rootMod.contentColor
+                             : Qt.rgba(rootMod.contentColor.r, rootMod.contentColor.g, rootMod.contentColor.b, 0.18)
+-                        Behavior on color { ColorAnimation { duration: 160 } }
++                        Behavior on color { enabled: !Perf.reduceMotion; ColorAnimation { duration: 160 } }
+                     }
+                 }
+             }
+--- a/shell/modules/launcher/variants/main/Squircle.qml
++++ b/shell/modules/launcher/variants/main/Squircle.qml
+@@ -1,5 +1,6 @@
+ import QtQuick
+ import QtQuick.Shapes
++import shell.services
+ 
+ // A superellipse-rounded rectangle matching Hyprland's window rounding
+ // (rounding_power = 4), so the palette's corners read as the same shape as every
+@@ -43,7 +44,19 @@
+         return pts;
+     }
+ 
++    readonly property bool usePlainRect: Perf.softwareRenderer || Perf.reduceMotion
++
++    Rectangle {
++        visible: root.usePlainRect
++        anchors.fill: parent
++        radius: root.radius
++        color: root.color
++        border.color: root.borderColor
++        border.width: root.borderWidth
++    }
++
+     Shape {
++        visible: !root.usePlainRect
+         anchors.fill: parent
+         preferredRendererType: Shape.CurveRenderer
+         ShapePath {
+@@ -52,7 +65,7 @@
+             strokeWidth: root.borderWidth
+             joinStyle: ShapePath.RoundJoin
+             PathPolyline {
+-                path: root.outline(root.width, root.height, root.radius, root.power)
++                path: root.usePlainRect ? [] : root.outline(root.width, root.height, root.radius, root.power)
+             }
+         }
+     }

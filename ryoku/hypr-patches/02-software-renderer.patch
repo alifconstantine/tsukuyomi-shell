@@ -1,14 +1,16 @@
 --- a/modules/perf_saver.lua
 +++ b/modules/perf_saver.lua
-@@ -19,3 +19,31 @@
+@@ -19,3 +19,42 @@
  if saver() then
    hl.config({ decoration = { blur = { enabled = false }, shadow = { enabled = false } } })
  end
 +
-+-- Detect software renderer either from session environment (available on frame 1)
-+-- or from the per-compositor marker written by start-desktop once hyprland.log flushes.
++-- Detect software renderer or virtualized VM GPU either from session environment
++-- (available on frame 1) or from the per-compositor marker written by start-desktop.
 +local function is_software_renderer()
-+  if os.getenv("TSUKUYOMI_SOFTWARE_RENDERER") == "1" or os.getenv("LIBGL_ALWAYS_SOFTWARE") == "1" then
++  if os.getenv("TSUKUYOMI_SOFTWARE_RENDERER") == "1"
++    or os.getenv("LIBGL_ALWAYS_SOFTWARE") == "1"
++    or os.getenv("TSUKUYOMI_VM") == "1" then
 +    return true
 +  end
 +  local runtime = os.getenv("XDG_RUNTIME_DIR")
@@ -25,10 +27,19 @@
 +
 +if is_software_renderer() then
 +  hl.env("TSUKUYOMI_SOFTWARE_RENDERER", "1")
-+  hl.config({ animations = { enabled = false }, decoration = {
-+    blur = { enabled = false },
-+    shadow = { enabled = false },
-+    inactive_opacity = 1.0,
-+    active_opacity = 1.0,
-+  } })
++  hl.env("QSG_RENDER_LOOP", "basic")
++  hl.config({
++    animations = { enabled = false },
++    cursor = { no_hardware_cursors = 1 },
++    misc = {
++      animate_manual_resizes = false,
++      animate_mouse_windowdragging = false,
++    },
++    decoration = {
++      blur = { enabled = false },
++      shadow = { enabled = false },
++      inactive_opacity = 1.0,
++      active_opacity = 1.0,
++    },
++  })
 +end
