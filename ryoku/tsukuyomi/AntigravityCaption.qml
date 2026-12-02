@@ -14,12 +14,21 @@ PanelWindow {
         && String(window.appId).toLowerCase() === "antigravity.exe" && !window.floating
         ? String(window.id) : ""
     property string matched: ""
+    property bool pendingCheck: false
 
     // Confirm that this is the primary XWayland window managed by the
     // corresponding Hyprland rule. Native Wine and dialogs keep their controls.
     onCandidateChanged: {
-        if (candidate && !windowCheck.running)
+        if (!candidate) {
+            matched = "";
+            pendingCheck = false;
+            return;
+        }
+        if (windowCheck.running) {
+            pendingCheck = true;
+        } else {
             windowCheck.running = true;
+        }
     }
 
     Process {
@@ -36,6 +45,13 @@ PanelWindow {
                 } catch (error) {
                     caption.matched = "";
                 }
+            }
+        }
+        onExited: {
+            if (caption.pendingCheck) {
+                caption.pendingCheck = false;
+                if (caption.candidate)
+                    windowCheck.running = true;
             }
         }
     }
@@ -84,7 +100,13 @@ PanelWindow {
                 }
 
                 HoverHandler { id: hover }
-                TapHandler { onTapped: Wm.closeWindow(caption.candidate) }
+                TapHandler {
+                    enabled: control.enabled
+                    onTapped: {
+                        if (control.enabled)
+                            Wm.closeWindow(caption.candidate);
+                    }
+                }
             }
         }
     }

@@ -93,6 +93,12 @@ ShellRoot {
             filePicker.running = true;
     }
 
+    property bool defaultsLoaded: false
+
+    function candKey(c) {
+        return String((c && c.exe) || "") + "\u0000" + String((c && c.args) || "") + "\u0000" + String((c && c.name) || "");
+    }
+
     function loadInspect(filePath) {
         if (!filePath || filePath === "")
             return;
@@ -101,7 +107,7 @@ ShellRoot {
         root.step = "inspecting";
         root.inspectData = {};
         root.appName = "";
-        inspectProc.command = ["/usr/lib/tsukuyomi/tsukuyomi-win", "inspect", filePath];
+        inspectProc.command = ["/usr/lib/tsukuyomi/tsukuyomi-win", "inspect", "--", filePath];
         inspectProc.running = true;
         listProc.running = true;
     }
@@ -116,14 +122,14 @@ ShellRoot {
         const cmd = [
             "/usr/lib/tsukuyomi/tsukuyomi-win", "install",
             "--progress",
-            "--file", root.targetFile,
-            "--name", root.appName,
-            "--mode", root.installMode,
-            "--slug", root.installMode === "existing" ? root.existingSlug : "",
-            "--runner", root.runner,
-            "--wayland", root.useWayland ? "true" : "false",
-            "--sandbox", root.useSandbox ? "true" : "false",
-            "--dxvk", root.useDxvk ? "true" : "false"
+            "--file=" + root.targetFile,
+            "--name=" + root.appName,
+            "--mode=" + root.installMode,
+            "--slug=" + (root.installMode === "existing" ? root.existingSlug : ""),
+            "--runner=" + root.runner,
+            "--wayland=" + (root.useWayland ? "true" : "false"),
+            "--sandbox=" + (root.useSandbox ? "true" : "false"),
+            "--dxvk=" + (root.useDxvk ? "true" : "false")
         ];
         if (root.installMode === "portable" && root.pinPortable)
             cmd.push("--pin-portable");
@@ -144,7 +150,7 @@ ShellRoot {
         const picked = [];
         for (let i = 0; i < root.candidates.length; i++) {
             const c = root.candidates[i];
-            if (root.selectedMap[c.exe] !== false)
+            if (root.selectedMap[root.candKey(c)] !== false)
                 picked.push(c);
         }
         if (picked.length === 0 || exportProc.running)
@@ -208,11 +214,14 @@ ShellRoot {
                     root.prefixes = (obj.prefixes || []).filter(p => p.slug !== "portable-sandbox" && p.meta.appliedState);
                     if (root.prefixes.length > 0 && root.existingSlug === "")
                         root.existingSlug = String(root.prefixes[0].slug || "");
-                    if (obj.config) {
-                        root.useSandbox = obj.config.defaultSandbox !== false;
+                    if (obj.config && !root.defaultsLoaded) {
+                        root.defaultsLoaded = true;
                         root.useWayland = obj.config.defaultWayland === true;
                         root.useDxvk = obj.config.defaultDxvk !== false;
-                        root.runner = obj.config.defaultRunner || "wine";
+                        if (root.installMode !== "portable") {
+                            root.runner = obj.config.defaultRunner || "wine";
+                            root.useSandbox = root.runner === "umu" ? false : obj.config.defaultSandbox !== false;
+                        }
                     }
                 } catch (e) {}
             }
@@ -260,7 +269,7 @@ ShellRoot {
                 root.candidates = cands;
                 const map = {};
                 for (let i = 0; i < cands.length; i++)
-                    map[cands[i].exe] = true;
+                    map[root.candKey(cands[i])] = true;
                 root.selectedMap = map;
                 if (cands.length === 1)
                     root.exportSelected();
@@ -414,8 +423,10 @@ ShellRoot {
                             anchors.fill: parent
                             onDropped: drop => {
                                 if (drop.urls && drop.urls.length > 0) {
-                                    const path = String(drop.urls[0]).replace(/^file:\/\//, "");
-                                    root.loadInspect(decodeURIComponent(path));
+                                    const raw = String(drop.urls[0]).replace(/^file:\/\//, "");
+                                    let decoded = raw;
+                                    try { decoded = decodeURIComponent(raw); } catch (e) {}
+                                    root.loadInspect(decoded);
                                 }
                             }
                         }
@@ -632,11 +643,11 @@ ShellRoot {
                                 delegate: TogglePill {
                                     id: candPill
                                     required property var modelData
-                                    checked: root.selectedMap[candPill.modelData.exe] !== false
+                                    checked: root.selectedMap[root.candKey(candPill.modelData)] !== false
                                     label: candPill.modelData.name + " (" + String(candPill.modelData.exe).split("/").pop() + ")"
                                     onToggled: next => {
                                         const m = Object.assign({}, root.selectedMap);
-                                        m[candPill.modelData.exe] = next;
+                                        m[root.candKey(candPill.modelData)] = next;
                                         root.selectedMap = m;
                                     }
                                 }

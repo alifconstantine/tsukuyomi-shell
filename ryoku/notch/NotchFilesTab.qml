@@ -450,10 +450,13 @@ Item {
                     primary: modelData.primary
                     danger: modelData.danger
                     onClicked: {
-                        if (modelData.id === "installcompat")
+                        if (modelData.id === "installcompat") {
+                            if (fl.root)
+                                fl.root.dashboardVisible = false;
                             NotchFilesStore.installCompatSelected();
-                        else
+                        } else {
                             NotchFilesStore.openTool(modelData.id);
+                        }
                     }
                 }
             }

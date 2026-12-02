@@ -229,7 +229,7 @@ Item {
                             Btn {
                                 readonly property string nextRunner: (page.winConfig.defaultRunner || "wine") === "wine" ? "umu" : "wine"
                                 text: I18n.tr("Runner: ") + String(page.winConfig.defaultRunner || "wine").toUpperCase()
-                                enabled: !page.busy
+                                enabled: !page.busy && (nextRunner === "wine" || page.winStatus.protonAvailable === true)
                                 onAct: {
                                     const cmd = ["tsukuyomi-win", "set-defaults", "--runner", nextRunner];
                                     if (nextRunner === "umu")
@@ -242,7 +242,7 @@ Item {
                             Btn {
                                 readonly property bool curSandbox: page.winConfig.defaultSandbox !== false
                                 text: I18n.tr("Bubblewrap Sandbox: ") + (curSandbox ? I18n.tr("ON") : I18n.tr("OFF"))
-                                enabled: !page.busy
+                                enabled: !page.busy && (page.winConfig.defaultRunner || "wine") !== "umu"
                                 onAct: page.runAction(["tsukuyomi-win", "set-defaults", "--sandbox", curSandbox ? "false" : "true"], I18n.tr("Updated default sandbox policy."))
                             }
                             Btn {
@@ -334,7 +334,7 @@ Item {
                                         }
                                         Btn {
                                             text: I18n.tr("Toggle Sandbox")
-                                            enabled: !page.busy
+                                            enabled: !page.busy && String(winRow.modelData.runner || "wine") !== "umu"
                                             onAct: page.runAction(["tsukuyomi-win", "configure", winRow.modelData.id, "--sandbox", winRow.modelData.sandbox === false ? "true" : "false"], I18n.tr("Updated app sandbox setting."))
                                         }
                                         Btn {

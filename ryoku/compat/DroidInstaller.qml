@@ -45,7 +45,7 @@ ShellRoot {
         root.step = "inspecting";
         root.inspectData = {};
         root.errorText = "";
-        inspectProc.command = ["/usr/lib/tsukuyomi/tsukuyomi-droid", "inspect", filePath];
+        inspectProc.command = ["/usr/lib/tsukuyomi/tsukuyomi-droid", "inspect", "--", filePath];
         inspectProc.running = true;
     }
 
@@ -65,7 +65,7 @@ ShellRoot {
         root.step = "running";
         installProc.command = [
             "/usr/lib/tsukuyomi/tsukuyomi-droid", "install",
-            root.targetFile, "--progress"
+            "--progress", "--", root.targetFile
         ];
         installProc.running = true;
     }
@@ -258,8 +258,10 @@ ShellRoot {
                             anchors.fill: parent
                             onDropped: drop => {
                                 if (drop.urls && drop.urls.length > 0) {
-                                    const path = String(drop.urls[0]).replace(/^file:\/\//, "");
-                                    root.loadInspect(decodeURIComponent(path));
+                                    const raw = String(drop.urls[0]).replace(/^file:\/\//, "");
+                                    let decoded = raw;
+                                    try { decoded = decodeURIComponent(raw); } catch (e) {}
+                                    root.loadInspect(decoded);
                                 }
                             }
                         }
