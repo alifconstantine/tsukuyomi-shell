@@ -31,7 +31,7 @@ install -d "$draft/.config/quickshell" "$draft/.config/ryoku" "$draft/.local/sha
     "$draft/Pictures/Wallpapers"
 find "$quickshell" -mindepth 1 -maxdepth 1 \
     -exec cp -a -t "$draft/.config/quickshell/" -- {} +
-install -m 644 "$here/SessionLockscreenPage.qml" "$here/CompatPage.qml" "$here/clockwork-orbital-preview.webp" \
+install -m 644 "$here/SessionLockscreenPage.qml" "$here/CompatPage.qml" "$here/HarnessPage.qml" "$here/clockwork-orbital-preview.webp" \
     "$draft/.config/quickshell/hub/pages/"
 # Quickshell isolates each config's relative imports.
 for config in hub ryostore shell; do
@@ -46,7 +46,10 @@ cp -a -- "$hypr" "${hypr%/hypr}/matugen" "$draft/.config/"
 sed -i -e 's/Ryoku Settings/Tsukuyomi Hub/g' \
     -e '/name   = "float-ryostore",/{ N; s/name   = "float-ryostore",\n    match  = { title = "\^(Ryostore)/name   = "float-tsukuyomi-store",\n    match  = { title = "^(Tsukuyomi Store)/; }' \
     "$draft/.config/hypr/modules/window_rules.lua"
-sed -i '/hl\.dsp\.global("ryoku:ask")/d; /ryoku-summon Rashin /d; /hl\.dsp\.exec_cmd("ryotunes")/d; s/ryoku-restart-audio/systemctl --user restart pipewire.service pipewire-pulse.service wireplumber.service/' \
+sed -i '/hl\.dsp\.global("ryoku:ask")/d; /hl\.dsp\.exec_cmd("ryotunes")/d; s/ryoku-restart-audio/systemctl --user restart pipewire.service pipewire-pulse.service wireplumber.service/' \
+    "$draft/.config/hypr/modules/binds.lua"
+sed -i '/ryoku-summon Rashin /c\
+hl.bind(K(mod .. " + ALT + Space"), hl.dsp.exec_cmd("tsukuyomi-harness summon"))' \
     "$draft/.config/hypr/modules/binds.lua"
 sed -i '/hl\.dsp\.global("ryoku:launcher")/c\
 hl.bind(K(mod .. " + Space"), hl.dsp.exec_cmd("ryoku-shell launcher"))' \

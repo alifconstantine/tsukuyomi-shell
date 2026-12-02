@@ -1,0 +1,37 @@
+--- a/hub/Hub.qml
++++ b/hub/Hub.qml
+@@ -151,7 +151,7 @@
+             { key: "recording", name: "Recording" }, { key: "dictation", name: "Dictation" }, { key: "fastfetch", name: "Fastfetch", adv: true },
+             { key: "import", name: "Import config", adv: true, wired: true },
+             { key: "compat", name: "Compatibility" } ] },
+-        { name: "Extensions", items: [ { key: "addons", name: "Add-ons" } ] },
++        { name: "Extensions", items: [ { key: "addons", name: "Add-ons" }, { key: "harness", name: "Const Harness" } ] },
+         { name: "", items: [ { key: "credits", name: "Credits" } ] }
+     ]
+ 
+@@ -166,7 +166,7 @@
+         "overlays": "重ね", "launcher": "起動", "fastfetch": "情報", "lockscreen": "施錠", "animations": "動き",
+         "gamebar": "遊戯",
+         "addons": "拡張", "windowrules": "規則", "appoverrides": "上書", "layerrules": "階層",
+-        "session": "起動", "performance": "性能", "compat": "互換", "rashin": "羅針",
++        "session": "起動", "performance": "性能", "compat": "互換", "harness": "知能", "rashin": "羅針",
+         "updates": "更新", "credits": "謝辞", "global": "全般", "import": "取込", "windowmanager": "合成"
+     })
+ 
+@@ -207,6 +207,7 @@
+         "updates": "update upgrade version channel commit behind check origin",
+         "import": "import bring migrate dotfiles config existing kitty fish fastfetch drop folder git backup undo restore adopt",
+         "compat": "windows exe msi wine proton umu android apk xapk waydroid gamescope compatibility libndk libhoudini prefix sandbox",
++        "harness": "const harness ai agent assistant chat code llm model quota credit computer use browser",
+         "credits": "credits thanks acknowledgement gratitude contributor"
+     })
+ 
+@@ -543,7 +544,7 @@
+             "updates": "UpdatesPage", "rashin": "RashinPage",
+             "recording": "RecordingPage", "performance": "PerformancePage",
+             "launcher": "LauncherPage", "lockscreen": "SessionLockscreenPage", "appearance": "AppearancePage", "dock": "DockPage",
+-            "fastfetch": "FastfetchPage", "addons": "AddonsPage", "compat": "CompatPage",
++            "fastfetch": "FastfetchPage", "addons": "AddonsPage", "compat": "CompatPage", "harness": "HarnessPage",
+             "credits": "CreditsPage", "gamebar": "GameBarPage"
+         };
+         map.global = "GlobalPage";
