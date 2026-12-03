@@ -85,7 +85,7 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             text: NotchConfig.musicSource === "orpheus"
-                ? I18n.tr("Orpheus integration pending · Play via any media app")
+                ? I18n.tr("Orpheus standby")
                 : I18n.tr("Nothing playing")
             color: mus.theme.ink
             font.family: Tokens.ui
@@ -94,10 +94,41 @@ Item {
         }
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
-            text: I18n.tr("Start music in your player or browser to show cover & lyrics")
+            text: NotchConfig.musicSource === "orpheus"
+                ? I18n.tr("Launch Orpheus (Super + J) or play audio to show cover & synced lyrics")
+                : I18n.tr("Start music in your player or browser to show cover & lyrics")
             color: mus.theme.muted
             font.family: Tokens.ui
             font.pixelSize: 10
+        }
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: NotchConfig.musicSource === "orpheus"
+            width: openOrphRow.implicitWidth + 18
+            height: 26
+            radius: 13
+            color: mus.theme.card
+            border.width: 1
+            border.color: mus.theme.border
+            Row {
+                id: openOrphRow
+                anchors.centerIn: parent
+                spacing: 5
+                NotchIcon { anchors.verticalCenter: parent.verticalCenter; text: "play_circle"; font.pixelSize: 14; color: mus.theme.accent }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: I18n.tr("Open Orpheus")
+                    color: mus.theme.ink
+                    font.family: Tokens.ui
+                    font.pixelSize: 11
+                    font.weight: Font.Medium
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: Quickshell.execDetached(["tsukuyomi-orpheus", "summon"])
+            }
         }
     }
 
