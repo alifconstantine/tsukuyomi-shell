@@ -15,7 +15,7 @@ var TABS = [
     { id: "files",         label: "Files",         icon: "folder_open",       w: 604, h: 286, file: "NotchFilesTab.qml" },
     { id: "translate",     label: "Translate",     icon: "translate",         w: 584, h: 258, file: "NotchTranslateTab.qml" },
     { id: "teleprompter",  label: "Teleprompter",  icon: "subtitles",         w: 604, h: 320, file: "NotchTeleprompterTab.qml" },
-    { id: "weather",       label: "Weather",       icon: "partly_cloudy_day", w: 620, h: 272, file: "NotchWeatherTab.qml" },
+    { id: "weather",       label: "Weather",       icon: "partly_cloudy_day", w: 632, h: 286, file: "NotchWeatherTab.qml" },
     { id: "health",        label: "Health",        icon: "favorite",          w: 598, h: 262, file: "NotchHealthTab.qml" },
     { id: "system",        label: "System",        icon: "monitoring",        w: 564, h: 210, file: "NotchSystemTab.qml" }
 ];

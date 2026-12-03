@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import shell.services
 import Ryoku.Ui.Singletons
+import "../../services/lib/weather.js" as Wx
 
 // Center Dynamic Island pill (Closed / Idle state + Live Activity Morph).
 // Idle shows: [RAM Usage Ring]  [Clock]  [Now Playing Visualizer / Music Icon].
@@ -341,6 +342,28 @@ Item {
             font.family: nt.monoFont
             font.pixelSize: 12
             font.weight: Font.DemiBold
+        }
+
+        // 2a. Compact weather chip when enabled in QS Bar settings
+        Row {
+            visible: pill.root !== null && pill.root.modWeather === true && Weather.available && Weather.current !== null
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3
+            NotchIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Weather.current ? Wx.symbolFor(Number(Weather.current.code || 0), Weather.current.isDay !== false) : "cloud"
+                font.pixelSize: 13
+                fill: 1
+                color: pill.root ? pill.root.ink : nt.ink
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Weather.current ? (Weather.current.temp + "°") : ""
+                color: pill.root ? pill.root.ink : nt.ink
+                font.family: nt.monoFont
+                font.pixelSize: 11
+                font.weight: Font.Medium
+            }
         }
 
         // 2b. Compact Timer countdown pill while running in background

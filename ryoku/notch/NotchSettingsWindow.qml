@@ -1086,8 +1086,10 @@ PanelWindow {
                                         divider: false
                                         Row {
                                             spacing: 6
-                                            HubChip { label: "°C / km/h"; checked: Config.weatherUnit !== "imperial"; onToggled: Weather.setUnit("metric") }
-                                            HubChip { label: "°F / mph";  checked: Config.weatherUnit === "imperial"; onToggled: Weather.setUnit("imperial") }
+                                            readonly property bool isFahrenheit: Config.weatherUnit === "fahrenheit"
+                                                || (Config.weatherUnit === "auto" && Weather.current !== null && String(Weather.current.temperature || "").indexOf("F") >= 0)
+                                            HubChip { label: "°C / km/h"; checked: !parent.isFahrenheit; onToggled: Weather.setUnit("celsius") }
+                                            HubChip { label: "°F / mph";  checked: parent.isFahrenheit;  onToggled: Weather.setUnit("fahrenheit") }
                                         }
                                     }
                                 }

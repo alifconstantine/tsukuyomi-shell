@@ -690,7 +690,7 @@ Item {
                     target: contentLoader.item
                     ignoreUnknownSignals: true
                     function onOpenSettingsRequested() {
-                        panel.openSettingsPopup(panel.activeTabId === "notif" ? "behavior" : "media");
+                        panel.openSettingsPopup(panel.activeTabId === "notifications" ? "behavior" : "media");
                     }
                 }
             }
